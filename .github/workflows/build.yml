@@ -1,0 +1,48 @@
+name: Generar APK de Byron App
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Preparar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Descomprimir proyecto
+        run: |
+          unzip Byron_App_Proyecto_Android_GitHub.zip -d proyecto
+          find proyecto -type f | head -40
+
+      - name: Preparar Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.9'
+
+      - name: Compilar APK
+        run: |
+          PROJECT_DIR=$(dirname "$(find proyecto -type f -name settings.gradle.kts -o -name settings.gradle | head -1)")
+          cd "$PROJECT_DIR"
+          if [ -f gradlew ]; then
+            chmod +x gradlew
+            ./gradlew assembleDebug
+          else
+            gradle assembleDebug
+          fi
+
+      - name: Guardar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Byron-App-APK
+          path: proyecto/**/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
